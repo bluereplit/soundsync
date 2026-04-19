@@ -1,0 +1,26 @@
+[Unit]
+Description=SoundSync API Server
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=__RUN_USER__
+WorkingDirectory=__REPO_ROOT__
+EnvironmentFile=/etc/soundsync.env
+ExecStart=/usr/bin/node --enable-source-maps __REPO_ROOT__/artifacts/api-server/dist/index.mjs
+Restart=on-failure
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=soundsync-api
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=__REPO_ROOT__
+
+[Install]
+WantedBy=multi-user.target
