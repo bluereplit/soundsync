@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AddTagsBody,
   CreateSessionBody,
   CreateSoundBody,
   CreateStreamingConnectorBody,
@@ -24,10 +25,13 @@ import type {
   JoinSessionBody,
   JoinSessionResponse,
   Participant,
+  RemoveSoundTagParams,
+  SearchSoundsParams,
   Session,
   SessionStats,
   Sound,
   StreamingConnector,
+  TagSummary,
   ToggleStreamingConnectorBody,
   UpdateSoundBody,
   UpdateStreamingConnectorBody,
@@ -871,6 +875,365 @@ export const useCreateSound = <
   TContext
 > => {
   return useMutation(getCreateSoundMutationOptions(options));
+};
+
+/**
+ * Returns sounds matching a free-text query. The query is matched case-insensitively
+against tags, name, category, and description (e.g. an attached quote or lyric).
+
+ * @summary Search sounds by tag, name, or description text
+ */
+export const getSearchSoundsUrl = (params: SearchSoundsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/sounds/search?${stringifiedParams}`
+    : `/api/sounds/search`;
+};
+
+export const searchSounds = async (
+  params: SearchSoundsParams,
+  options?: RequestInit,
+): Promise<Sound[]> => {
+  return customFetch<Sound[]>(getSearchSoundsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getSearchSoundsQueryKey = (params?: SearchSoundsParams) => {
+  return [`/api/sounds/search`, ...(params ? [params] : [])] as const;
+};
+
+export const getSearchSoundsQueryOptions = <
+  TData = Awaited<ReturnType<typeof searchSounds>>,
+  TError = ErrorType<unknown>,
+>(
+  params: SearchSoundsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof searchSounds>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getSearchSoundsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof searchSounds>>> = ({
+    signal,
+  }) => searchSounds(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof searchSounds>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type SearchSoundsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof searchSounds>>
+>;
+export type SearchSoundsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Search sounds by tag, name, or description text
+ */
+
+export function useSearchSounds<
+  TData = Awaited<ReturnType<typeof searchSounds>>,
+  TError = ErrorType<unknown>,
+>(
+  params: SearchSoundsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof searchSounds>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getSearchSoundsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List every distinct tag used across the sound library
+ */
+export const getListSoundTagsUrl = () => {
+  return `/api/sounds/tags`;
+};
+
+export const listSoundTags = async (
+  options?: RequestInit,
+): Promise<TagSummary[]> => {
+  return customFetch<TagSummary[]>(getListSoundTagsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSoundTagsQueryKey = () => {
+  return [`/api/sounds/tags`] as const;
+};
+
+export const getListSoundTagsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSoundTags>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSoundTags>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSoundTagsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSoundTags>>> = ({
+    signal,
+  }) => listSoundTags({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSoundTags>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSoundTagsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSoundTags>>
+>;
+export type ListSoundTagsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List every distinct tag used across the sound library
+ */
+
+export function useListSoundTags<
+  TData = Awaited<ReturnType<typeof listSoundTags>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSoundTags>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSoundTagsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add tags to an existing sound
+ */
+export const getAddSoundTagsUrl = (soundId: string) => {
+  return `/api/sounds/${soundId}/tags`;
+};
+
+export const addSoundTags = async (
+  soundId: string,
+  addTagsBody: AddTagsBody,
+  options?: RequestInit,
+): Promise<Sound> => {
+  return customFetch<Sound>(getAddSoundTagsUrl(soundId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(addTagsBody),
+  });
+};
+
+export const getAddSoundTagsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addSoundTags>>,
+    TError,
+    { soundId: string; data: BodyType<AddTagsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addSoundTags>>,
+  TError,
+  { soundId: string; data: BodyType<AddTagsBody> },
+  TContext
+> => {
+  const mutationKey = ["addSoundTags"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addSoundTags>>,
+    { soundId: string; data: BodyType<AddTagsBody> }
+  > = (props) => {
+    const { soundId, data } = props ?? {};
+
+    return addSoundTags(soundId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddSoundTagsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addSoundTags>>
+>;
+export type AddSoundTagsMutationBody = BodyType<AddTagsBody>;
+export type AddSoundTagsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add tags to an existing sound
+ */
+export const useAddSoundTags = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addSoundTags>>,
+    TError,
+    { soundId: string; data: BodyType<AddTagsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof addSoundTags>>,
+  TError,
+  { soundId: string; data: BodyType<AddTagsBody> },
+  TContext
+> => {
+  return useMutation(getAddSoundTagsMutationOptions(options));
+};
+
+/**
+ * @summary Remove a single tag from a sound
+ */
+export const getRemoveSoundTagUrl = (
+  soundId: string,
+  params: RemoveSoundTagParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/sounds/${soundId}/tags?${stringifiedParams}`
+    : `/api/sounds/${soundId}/tags`;
+};
+
+export const removeSoundTag = async (
+  soundId: string,
+  params: RemoveSoundTagParams,
+  options?: RequestInit,
+): Promise<Sound> => {
+  return customFetch<Sound>(getRemoveSoundTagUrl(soundId, params), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getRemoveSoundTagMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeSoundTag>>,
+    TError,
+    { soundId: string; params: RemoveSoundTagParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof removeSoundTag>>,
+  TError,
+  { soundId: string; params: RemoveSoundTagParams },
+  TContext
+> => {
+  const mutationKey = ["removeSoundTag"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof removeSoundTag>>,
+    { soundId: string; params: RemoveSoundTagParams }
+  > = (props) => {
+    const { soundId, params } = props ?? {};
+
+    return removeSoundTag(soundId, params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemoveSoundTagMutationResult = NonNullable<
+  Awaited<ReturnType<typeof removeSoundTag>>
+>;
+
+export type RemoveSoundTagMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Remove a single tag from a sound
+ */
+export const useRemoveSoundTag = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeSoundTag>>,
+    TError,
+    { soundId: string; params: RemoveSoundTagParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof removeSoundTag>>,
+  TError,
+  { soundId: string; params: RemoveSoundTagParams },
+  TContext
+> => {
+  return useMutation(getRemoveSoundTagMutationOptions(options));
 };
 
 /**

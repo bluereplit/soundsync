@@ -136,10 +136,27 @@ export const ListSoundsResponseItem = zod.object({
   id: zod.string(),
   name: zod.string(),
   emoji: zod.string(),
-  url: zod.string(),
+  url: zod
+    .string()
+    .describe(
+      "URL the player should fetch (often \/api\/sounds\/{id}\/audio for locally-stored files)",
+    ),
   category: zod.string(),
   volume: zod.number(),
   color: zod.string(),
+  description: zod
+    .string()
+    .describe(
+      "Free-text description, lyric, or quote searchable from the search button",
+    ),
+  tags: zod
+    .array(zod.string())
+    .describe('Searchable tags (e.g. \"ambient\", \"nature\")'),
+  startTime: zod.number().describe("Playback start offset in seconds"),
+  endTime: zod
+    .number()
+    .nullish()
+    .describe("Playback end offset in seconds (null = play to end of file)"),
   createdAt: zod.coerce.date(),
 });
 export const ListSoundsResponse = zod.array(ListSoundsResponseItem);
@@ -154,6 +171,136 @@ export const CreateSoundBody = zod.object({
   category: zod.string(),
   volume: zod.number(),
   color: zod.string(),
+  description: zod.string().optional(),
+  tags: zod.array(zod.string()).optional(),
+  startTime: zod.number().optional(),
+  endTime: zod.number().nullish(),
+});
+
+/**
+ * Returns sounds matching a free-text query. The query is matched case-insensitively
+against tags, name, category, and description (e.g. an attached quote or lyric).
+
+ * @summary Search sounds by tag, name, or description text
+ */
+export const SearchSoundsQueryParams = zod.object({
+  q: zod.coerce.string().describe("Search text (tag name, lyric, quote, etc.)"),
+});
+
+export const SearchSoundsResponseItem = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  emoji: zod.string(),
+  url: zod
+    .string()
+    .describe(
+      "URL the player should fetch (often \/api\/sounds\/{id}\/audio for locally-stored files)",
+    ),
+  category: zod.string(),
+  volume: zod.number(),
+  color: zod.string(),
+  description: zod
+    .string()
+    .describe(
+      "Free-text description, lyric, or quote searchable from the search button",
+    ),
+  tags: zod
+    .array(zod.string())
+    .describe('Searchable tags (e.g. \"ambient\", \"nature\")'),
+  startTime: zod.number().describe("Playback start offset in seconds"),
+  endTime: zod
+    .number()
+    .nullish()
+    .describe("Playback end offset in seconds (null = play to end of file)"),
+  createdAt: zod.coerce.date(),
+});
+export const SearchSoundsResponse = zod.array(SearchSoundsResponseItem);
+
+/**
+ * @summary List every distinct tag used across the sound library
+ */
+export const ListSoundTagsResponseItem = zod.object({
+  tag: zod.string(),
+  count: zod.number(),
+});
+export const ListSoundTagsResponse = zod.array(ListSoundTagsResponseItem);
+
+/**
+ * @summary Add tags to an existing sound
+ */
+export const AddSoundTagsParams = zod.object({
+  soundId: zod.coerce.string(),
+});
+
+export const AddSoundTagsBody = zod.object({
+  tags: zod.array(zod.string()),
+});
+
+export const AddSoundTagsResponse = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  emoji: zod.string(),
+  url: zod
+    .string()
+    .describe(
+      "URL the player should fetch (often \/api\/sounds\/{id}\/audio for locally-stored files)",
+    ),
+  category: zod.string(),
+  volume: zod.number(),
+  color: zod.string(),
+  description: zod
+    .string()
+    .describe(
+      "Free-text description, lyric, or quote searchable from the search button",
+    ),
+  tags: zod
+    .array(zod.string())
+    .describe('Searchable tags (e.g. \"ambient\", \"nature\")'),
+  startTime: zod.number().describe("Playback start offset in seconds"),
+  endTime: zod
+    .number()
+    .nullish()
+    .describe("Playback end offset in seconds (null = play to end of file)"),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Remove a single tag from a sound
+ */
+export const RemoveSoundTagParams = zod.object({
+  soundId: zod.coerce.string(),
+});
+
+export const RemoveSoundTagQueryParams = zod.object({
+  tag: zod.coerce.string(),
+});
+
+export const RemoveSoundTagResponse = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  emoji: zod.string(),
+  url: zod
+    .string()
+    .describe(
+      "URL the player should fetch (often \/api\/sounds\/{id}\/audio for locally-stored files)",
+    ),
+  category: zod.string(),
+  volume: zod.number(),
+  color: zod.string(),
+  description: zod
+    .string()
+    .describe(
+      "Free-text description, lyric, or quote searchable from the search button",
+    ),
+  tags: zod
+    .array(zod.string())
+    .describe('Searchable tags (e.g. \"ambient\", \"nature\")'),
+  startTime: zod.number().describe("Playback start offset in seconds"),
+  endTime: zod
+    .number()
+    .nullish()
+    .describe("Playback end offset in seconds (null = play to end of file)"),
+  createdAt: zod.coerce.date(),
 });
 
 /**
@@ -167,10 +314,27 @@ export const GetSoundResponse = zod.object({
   id: zod.string(),
   name: zod.string(),
   emoji: zod.string(),
-  url: zod.string(),
+  url: zod
+    .string()
+    .describe(
+      "URL the player should fetch (often \/api\/sounds\/{id}\/audio for locally-stored files)",
+    ),
   category: zod.string(),
   volume: zod.number(),
   color: zod.string(),
+  description: zod
+    .string()
+    .describe(
+      "Free-text description, lyric, or quote searchable from the search button",
+    ),
+  tags: zod
+    .array(zod.string())
+    .describe('Searchable tags (e.g. \"ambient\", \"nature\")'),
+  startTime: zod.number().describe("Playback start offset in seconds"),
+  endTime: zod
+    .number()
+    .nullish()
+    .describe("Playback end offset in seconds (null = play to end of file)"),
   createdAt: zod.coerce.date(),
 });
 
@@ -188,16 +352,37 @@ export const UpdateSoundBody = zod.object({
   category: zod.string().optional(),
   volume: zod.number().optional(),
   color: zod.string().optional(),
+  description: zod.string().optional(),
+  tags: zod.array(zod.string()).optional(),
+  startTime: zod.number().optional(),
+  endTime: zod.number().nullish(),
 });
 
 export const UpdateSoundResponse = zod.object({
   id: zod.string(),
   name: zod.string(),
   emoji: zod.string(),
-  url: zod.string(),
+  url: zod
+    .string()
+    .describe(
+      "URL the player should fetch (often \/api\/sounds\/{id}\/audio for locally-stored files)",
+    ),
   category: zod.string(),
   volume: zod.number(),
   color: zod.string(),
+  description: zod
+    .string()
+    .describe(
+      "Free-text description, lyric, or quote searchable from the search button",
+    ),
+  tags: zod
+    .array(zod.string())
+    .describe('Searchable tags (e.g. \"ambient\", \"nature\")'),
+  startTime: zod.number().describe("Playback start offset in seconds"),
+  endTime: zod
+    .number()
+    .nullish()
+    .describe("Playback end offset in seconds (null = play to end of file)"),
   createdAt: zod.coerce.date(),
 });
 

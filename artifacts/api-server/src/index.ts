@@ -2,6 +2,7 @@ import { createServer } from "http";
 import app from "./app";
 import { logger } from "./lib/logger";
 import { initWebSocketServer } from "./lib/websocket";
+import { seedSoundsIfEmpty } from "./routes/sounds";
 
 const rawPort = process.env["PORT"];
 
@@ -23,6 +24,9 @@ initWebSocketServer(server);
 
 server.listen(port, () => {
   logger.info({ port }, "Server listening with WebSocket support");
+  seedSoundsIfEmpty(logger).catch((err) => {
+    logger.error({ err }, "Sound seeding failed");
+  });
 });
 
 server.on("error", (err) => {

@@ -3,6 +3,7 @@ import { useParams, useLocation } from 'wouter';
 import { useGetSession, useListParticipants, useListSounds, useGetSessionStats } from '@workspace/api-client-react';
 import { useWebSocket } from '@/hooks/use-websocket';
 import { SoundPad } from '@/components/sound-pad';
+import { SoundSearch } from '@/components/sound-search';
 import { ParticipantList } from '@/components/participant-list';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -161,6 +162,16 @@ export function Session() {
                 Request Mic
               </Button>
             )}
+
+            <SoundSearch
+              triggerLabel="Search"
+              onSelect={(s) => {
+                if (localParticipant && isConnected) {
+                  sendTrigger(s.id, localParticipant.id);
+                }
+                setTriggeredSoundEvent({ soundId: s.id, eventId: `${s.id}-${Date.now()}` });
+              }}
+            />
           </div>
         </div>
 

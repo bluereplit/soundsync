@@ -10,6 +10,7 @@ import {
 } from '@workspace/api-client-react';
 import { useWebSocket } from '@/hooks/use-websocket';
 import { SoundPad } from '@/components/sound-pad';
+import { SoundSearch } from '@/components/sound-search';
 import { ParticipantList } from '@/components/participant-list';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -197,6 +198,16 @@ export function Dashboard() {
             <span className="font-mono w-8">{masterVolume[0]}</span>
           </div>
           
+          <SoundSearch
+            triggerLabel="Search"
+            onSelect={(s) => {
+              if (localParticipant && isConnected) {
+                sendTrigger(s.id, localParticipant.id);
+              }
+              setTriggeredSoundEvent({ soundId: s.id, eventId: `${s.id}-${Date.now()}` });
+            }}
+          />
+
           <Button variant="outline" size="sm" onClick={() => setLocation('/admin')}>
             <Settings className="h-4 w-4 mr-2" />
             Library

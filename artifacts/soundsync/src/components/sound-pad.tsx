@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import type { Sound } from '@workspace/api-client-react';
 
@@ -9,36 +9,62 @@ interface SoundPadProps {
   disabled?: boolean;
 }
 
+function playSound(sound: Sound): HTMLAudioElement | null {
+  if (!sound.url) return null;
+  const audio = new Audio(sound.url);
+  audio.volume = sound.volume ?? 1;
+  const start = Math.max(0, sound.startTime ?? 0);
+  const end = sound.endTime != null && sound.endTime > start ? sound.endTime : null;
+
+  const begin = () => {
+    try {
+      if (start > 0) audio.currentTime = start;
+    } catch {
+      /* may not be seekable yet */
+    }
+    audio.play().catch((e) => console.error("Audio playback failed", e));
+  };
+
+  if (audio.readyState >= 1) {
+    begin();
+  } else {
+    audio.addEventListener("loadedmetadata", begin, { once: true });
+  }
+
+  if (end != null) {
+    const onTime = () => {
+      if (audio.currentTime >= end) {
+        audio.pause();
+        audio.removeEventListener("timeupdate", onTime);
+      }
+    };
+    audio.addEventListener("timeupdate", onTime);
+  }
+
+  return audio;
+}
+
 export function SoundPad({ sound, onTrigger, triggeredByEvent, disabled }: SoundPadProps) {
   const [isPulsing, setIsPulsing] = useState(false);
+  const lastEventRef = useRef<string | undefined>(undefined);
 
   const trigger = useCallback(() => {
     if (disabled) return;
     setIsPulsing(true);
     if (onTrigger) onTrigger();
-    
-    // Play audio locally if url is present
-    if (sound.url) {
-      const audio = new Audio(sound.url);
-      audio.volume = sound.volume ?? 1;
-      audio.play().catch(e => console.error("Audio playback failed", e));
-    }
-
+    playSound(sound);
     setTimeout(() => setIsPulsing(false), 300);
-  }, [disabled, onTrigger, sound.url, sound.volume]);
+  }, [disabled, onTrigger, sound]);
 
-  // Handle external WS triggers
+  // Handle external WS triggers — only react to a NEW eventId
   useEffect(() => {
-    if (!triggeredByEvent) return;
+    if (!triggeredByEvent || triggeredByEvent === lastEventRef.current) return;
+    lastEventRef.current = triggeredByEvent;
     setIsPulsing(true);
-    if (sound.url) {
-      const audio = new Audio(sound.url);
-      audio.volume = sound.volume ?? 1;
-      audio.play().catch(e => console.error("Audio playback failed", e));
-    }
+    playSound(sound);
     const t = setTimeout(() => setIsPulsing(false), 300);
     return () => clearTimeout(t);
-  }, [triggeredByEvent, sound.url, sound.volume]);
+  }, [triggeredByEvent, sound]);
 
   return (
     <button
@@ -57,12 +83,17 @@ export function SoundPad({ sound, onTrigger, triggeredByEvent, disabled }: Sound
       data-testid={`sound-pad-${sound.id}`}
     >
       <span className="text-4xl sm:text-5xl mb-2">{sound.emoji}</span>
-      <span className="text-xs font-mono font-medium tracking-wider uppercase text-white/70">
+      <span className="text-xs font-mono font-medium tracking-wider uppercase text-white/70 text-center">
         {sound.name}
       </span>
+      {sound.tags && sound.tags.length > 0 && (
+        <span className="mt-1 text-[10px] text-white/40 truncate max-w-full">
+          {sound.tags.slice(0, 2).join(" · ")}
+        </span>
+      )}
       {isPulsing && (
-        <div 
-          className="absolute inset-0 rounded-xl opacity-50"
+        <div
+          className="absolute inset-0 rounded-xl opacity-50 pointer-events-none"
           style={{ backgroundColor: sound.color || 'var(--primary)' }}
         />
       )}

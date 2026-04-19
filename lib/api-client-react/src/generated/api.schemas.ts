@@ -77,10 +77,19 @@ export interface Sound {
   id: string;
   name: string;
   emoji: string;
+  /** URL the player should fetch (often /api/sounds/{id}/audio for locally-stored files) */
   url: string;
   category: string;
   volume: number;
   color: string;
+  /** Free-text description, lyric, or quote searchable from the search button */
+  description: string;
+  /** Searchable tags (e.g. "ambient", "nature") */
+  tags: string[];
+  /** Playback start offset in seconds */
+  startTime: number;
+  /** Playback end offset in seconds (null = play to end of file) */
+  endTime?: number | null;
   createdAt: string;
 }
 
@@ -91,6 +100,10 @@ export interface CreateSoundBody {
   category: string;
   volume: number;
   color: string;
+  description?: string;
+  tags?: string[];
+  startTime?: number;
+  endTime?: number | null;
 }
 
 export interface UpdateSoundBody {
@@ -100,6 +113,19 @@ export interface UpdateSoundBody {
   category?: string;
   volume?: number;
   color?: string;
+  description?: string;
+  tags?: string[];
+  startTime?: number;
+  endTime?: number | null;
+}
+
+export interface AddTagsBody {
+  tags: string[];
+}
+
+export interface TagSummary {
+  tag: string;
+  count: number;
 }
 
 export type StreamingConnectorType =
@@ -161,3 +187,14 @@ export interface UpdateStreamingConnectorBody {
 export interface ToggleStreamingConnectorBody {
   active: boolean;
 }
+
+export type SearchSoundsParams = {
+  /**
+   * Search text (tag name, lyric, quote, etc.)
+   */
+  q: string;
+};
+
+export type RemoveSoundTagParams = {
+  tag: string;
+};

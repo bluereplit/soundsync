@@ -196,6 +196,93 @@ paths:
               schema:
                 $ref: "#/components/schemas/Sound"
 
+  /sounds/search:
+    get:
+      operationId: searchSounds
+      tags: [sounds]
+      summary: Search sounds by tag, name, or description text
+      description: |
+        Returns sounds matching a free-text query. The query is matched case-insensitively
+        against tags, name, category, and description (e.g. an attached quote or lyric).
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Search text (tag name, lyric, quote, etc.)
+      responses:
+        "200":
+          description: Matching sounds
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Sound"
+
+  /sounds/tags:
+    get:
+      operationId: listSoundTags
+      tags: [sounds]
+      summary: List every distinct tag used across the sound library
+      responses:
+        "200":
+          description: All known tags with usage counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TagSummary"
+
+  /sounds/{soundId}/tags:
+    post:
+      operationId: addSoundTags
+      tags: [sounds]
+      summary: Add tags to an existing sound
+      parameters:
+        - name: soundId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddTagsBody"
+      responses:
+        "200":
+          description: Updated sound
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sound"
+    delete:
+      operationId: removeSoundTag
+      tags: [sounds]
+      summary: Remove a single tag from a sound
+      parameters:
+        - name: soundId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tag
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated sound
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sound"
+
   /sounds/{soundId}:
     get:
       operationId: getSound
@@ -502,12 +589,28 @@ components:
           type: string
         url:
           type: string
+          description: URL the player should fetch (often /api/sounds/{id}/audio for locally-stored files)
         category:
           type: string
         volume:
           type: number
         color:
           type: string
+        description:
+          type: string
+          description: Free-text description, lyric, or quote searchable from the search button
+        tags:
+          type: array
+          items:
+            type: string
+          description: Searchable tags (e.g. "ambient", "nature")
+        startTime:
+          type: number
+          description: Playback start offset in seconds
+        endTime:
+          type: number
+          nullable: true
+          description: Playback end offset in seconds (null = play to end of file)
         createdAt:
           type: string
           format: date-time
@@ -519,6 +622,9 @@ components:
         - category
         - volume
         - color
+        - description
+        - tags
+        - startTime
         - createdAt
 
     CreateSoundBody:
@@ -536,6 +642,17 @@ components:
           type: number
         color:
           type: string
+        description:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        startTime:
+          type: number
+        endTime:
+          type: number
+          nullable: true
       required:
         - name
         - emoji
@@ -559,6 +676,38 @@ components:
           type: number
         color:
           type: string
+        description:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        startTime:
+          type: number
+        endTime:
+          type: number
+          nullable: true
+
+    AddTagsBody:
+      type: object
+      properties:
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+        - tags
+
+    TagSummary:
+      type: object
+      properties:
+        tag:
+          type: string
+        count:
+          type: integer
+      required:
+        - tag
+        - count
 
     StreamingConnector:
       type: object

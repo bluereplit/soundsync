@@ -52,7 +52,8 @@ export default defineConfig({
       client: "zod",
       target: "generated",
       mode: "split",
-      clean: true,
+      clean: ["generated"],
+      indexFiles: false,
       prettier: true,
       override: {
         zod: {
