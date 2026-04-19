@@ -79,6 +79,7 @@ export function Dashboard() {
 
   const { isConnected, sendTrigger } = useWebSocket({
     sessionId,
+    participantId: localParticipant?.id,
     onMessage: (msg) => {
       switch (msg.type) {
         case 'sound_trigger':

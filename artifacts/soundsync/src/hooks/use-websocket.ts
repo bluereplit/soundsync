@@ -11,10 +11,11 @@ type WebSocketMessage =
 
 interface UseWebSocketProps {
   sessionId?: string;
+  participantId?: string;
   onMessage?: (msg: WebSocketMessage) => void;
 }
 
-export function useWebSocket({ sessionId, onMessage }: UseWebSocketProps) {
+export function useWebSocket({ sessionId, participantId, onMessage }: UseWebSocketProps) {
   const [isConnected, setIsConnected] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const onMessageRef = useRef(onMessage);
@@ -24,11 +25,11 @@ export function useWebSocket({ sessionId, onMessage }: UseWebSocketProps) {
   }, [onMessage]);
 
   useEffect(() => {
-    if (!sessionId) return;
+    if (!sessionId || !participantId) return;
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws?sessionId=${sessionId}`;
-    
+    const wsUrl = `${protocol}//${window.location.host}/ws?sessionId=${encodeURIComponent(sessionId)}&participantId=${encodeURIComponent(participantId)}`;
+
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 
@@ -50,8 +51,9 @@ export function useWebSocket({ sessionId, onMessage }: UseWebSocketProps) {
     return () => {
       ws.close();
       wsRef.current = null;
+      setIsConnected(false);
     };
-  }, [sessionId]);
+  }, [sessionId, participantId]);
 
   const sendTrigger = useCallback((soundId: string, participantId: string) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {

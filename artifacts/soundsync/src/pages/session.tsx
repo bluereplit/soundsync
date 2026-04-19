@@ -62,6 +62,7 @@ export function Session() {
 
   const { isConnected, sendTrigger, sendMicRequest } = useWebSocket({
     sessionId,
+    participantId: localParticipant?.id,
     onMessage: (msg) => {
       switch (msg.type) {
         case 'sound_trigger':
